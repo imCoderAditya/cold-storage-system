@@ -1,0 +1,56 @@
+name: backend
+on:
+  push:
+    paths: ['backend/**', 'database/**', '.github/workflows/backend.yml']
+  pull_request:
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_HOST_AUTH_METHOD: trust
+          POSTGRES_DB: cold_storage
+        ports: ['5432:5432']
+        options: --health-cmd pg_isready --health-interval 5s --health-retries 10
+    env:
+      DATABASE_URL: postgresql://postgres@127.0.0.1:5432/cold_storage
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dart-lang/setup-dart@v1
+      - run: dart pub get
+      - run: dart analyze --fatal-infos
+      - name: Migrate and seed
+        run: |
+          ../database/scripts/migrate.sh
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -q -f ../database/seeds/0001_permissions_roles.sql
+      - run: dart test
+      - name: Dependency versions and licences
+        run: |
+          dart pub deps --style=compact
+          for p in crypto cryptography dart_jsonwebtoken postgres shelf shelf_router; do
+            f=$(ls -d ~/.pub-cache/hosted/pub.dev/$p-[0-9]* | tail -1)/LICENSE
+            echo "== $p: $(grep -m2 -v '^\s*$' "$f" | tr '\n' ' ')"
+          done
+  windows:
+    runs-on: windows-latest
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dart-lang/setup-dart@v1
+      - run: dart pub get
+      - run: dart test test/unit_test.dart
+      - run: |
+          mkdir build
+          dart compile exe bin/server.dart -o build/cold_storage_server.exe
+          dart compile exe bin/create_owner.dart -o build/create_owner.exe
+      - uses: actions/upload-artifact@v4
+        with:
+          name: backend-windows
+          path: backend/build/

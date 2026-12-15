@@ -1,0 +1,19 @@
+name: cold_storage_backend
+description: REST API of the Potato Cold Storage Management System.
+version: 0.1.0
+publish_to: none
+
+environment:
+  sdk: ^3.5.0
+
+dependencies:
+  crypto: ^3.0.3
+  cryptography: ^2.7.0
+  dart_jsonwebtoken: ^2.14.0
+  postgres: ^3.4.0
+  shelf: ^1.4.0
+  shelf_router: ^1.1.4
+
+dev_dependencies:
+  lints: ^4.0.0
+  test: ^1.25.0
