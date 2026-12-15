@@ -1,0 +1,12 @@
+name: database
+on:
+  push:
+    paths: ['database/**', '.github/workflows/database.yml']
+  pull_request:
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Migrations, integrity and concurrency tests
+        run: database/tests/run_tests.sh
